@@ -18,7 +18,7 @@ CHR=22
 mkdir -p "$DATA_DIR" "$PLINK_DIR"
 
 echo "============================================"
-echo "  Downloading 1000 Genomes Phase 3 — Chr${CHR}"
+echo "  Downloading 1000 Genomes Phase 3 - Chr${CHR}"
 echo "============================================"
 
 # --- Step 1: Download VCF for chromosome 22 ---
@@ -28,9 +28,9 @@ VCF_FILE="ALL.chr${CHR}.phase3_shapeit2_mvncall_integrated_v5b.20130502.genotype
 if [ ! -f "$DATA_DIR/$VCF_FILE" ]; then
     wget -P "$DATA_DIR" "${BASE_URL}/${VCF_FILE}"
     wget -P "$DATA_DIR" "${BASE_URL}/${VCF_FILE}.tbi"  # tabix index
-    echo "  ✓ VCF downloaded"
+    echo "  OK VCF downloaded"
 else
-    echo "  ✓ VCF already exists — skipping download"
+    echo "  OK VCF already exists - skipping download"
 fi
 
 # --- Step 2: Download population panel file ---
@@ -39,9 +39,9 @@ PANEL_FILE="integrated_call_samples_v3.20130502.ALL.panel"
 
 if [ ! -f "$DATA_DIR/$PANEL_FILE" ]; then
     wget -P "$DATA_DIR" "${BASE_URL}/${PANEL_FILE}"
-    echo "  ✓ Panel file downloaded"
+    echo "  OK Panel file downloaded"
 else
-    echo "  ✓ Panel file already exists — skipping"
+    echo "  OK Panel file already exists - skipping"
 fi
 
 # --- Step 3: Convert VCF to PLINK binary format ---

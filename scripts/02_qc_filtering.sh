@@ -42,7 +42,7 @@ plink \
     --out "$QC_DIR/chr${CHR}_qc" \
     --allow-extra-chr
 
-echo "  ✓ QC filters applied"
+echo "  OK QC filters applied"
 
 # --- Step 2: LD pruning ---
 # LD pruning removes correlated SNPs so that PCA/ADMIXTURE
@@ -63,7 +63,7 @@ plink \
     --out "$QC_DIR/chr${CHR}_pruned" \
     --allow-extra-chr
 
-echo "  ✓ LD pruning complete"
+echo "  OK LD pruning complete"
 
 # --- Step 3: Report SNP counts at each stage ---
 echo "[3/3] Summary of filtering steps:"
@@ -82,7 +82,7 @@ echo ""
 echo "============================================"
 echo "  Done! Clean dataset: $QC_DIR/chr${CHR}_pruned"
 echo "  Next steps:"
-echo "    PCA     → Rscript scripts/03_pca_analysis.R"
-echo "    ADMIXTURE → bash scripts/04_admixture.sh"
-echo "    ROH     → Rscript scripts/05_roh_analysis.R"
+echo "    PCA     -> Rscript scripts/03_pca_analysis.R"
+echo "    ADMIXTURE -> bash scripts/04_admixture.sh"
+echo "    ROH     -> Rscript scripts/05_roh_analysis.R"
 echo "============================================"
