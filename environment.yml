@@ -1,0 +1,10 @@
+name: popgen
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - pip
+  - plink=1.9
+  - pip:
+      - fastmixture==1.3.0
