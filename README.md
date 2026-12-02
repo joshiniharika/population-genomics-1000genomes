@@ -1,134 +1,152 @@
-# Population Structure Analysis — 1000 Genomes Project (Phase 3)
+# Population Structure Analysis of 1000 Genomes Phase 3 (Chromosome 22)
 
 ![PLINK](https://img.shields.io/badge/PLINK-1.9-blue)
-![ADMIXTURE](https://img.shields.io/badge/ADMIXTURE-1.3-green)
+![fastmixture](https://img.shields.io/badge/fastmixture-1.3.0-green)
 ![R](https://img.shields.io/badge/R-4.x-276DC3?logo=r)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
-A reproducible population genomics pipeline analysing human genetic diversity across 26 populations using **1000 Genomes Phase 3** data. Covers quality control, principal component analysis (PCA), ancestry inference (ADMIXTURE), and runs-of-homozygosity (ROH) — the same methods used in ancient DNA and modern population genetics research.
+A reproducible pipeline that goes from raw 1000 Genomes Phase 3 genotypes to quality control, principal component analysis (PCA), ancestry inference and runs-of-homozygosity (ROH) detection. It is a demonstration project built on public data, using chromosome 22 only, so that the whole workflow runs on a laptop in under two hours.
+
+> **Scope note.** All results use a single chromosome (97,216 SNPs after QC; 8,317 after LD pruning). They show that the workflow works and reproduces the expected broad structure of human genetic variation. They are not a substitute for a genome-wide analysis, and I make no population-genetic claims beyond what is stated below.
 
 ---
 
-## 🎯 Objectives
+## Pipeline overview
 
-1. Characterise global human population structure using PCA
-2. Infer ancestry proportions across superpopulations using ADMIXTURE (K = 2–7)
-3. Quantify inbreeding and recent relatedness signals using ROH analysis
-4. Produce publication-quality visualisations in R
+| Step | Script | Tool | Output |
+|---|---|---|---|
+| 1. Download and convert | `scripts/01_download_data.sh` | wget, PLINK 1.9 | Biallelic SNPs in PLINK binary format |
+| 2. QC and LD pruning | `scripts/02_qc_filtering.sh` | PLINK 1.9 | QC set (97,216 SNPs), pruned set (8,317 SNPs) |
+| 3. PCA | `scripts/03_pca_analysis.R` | PLINK, R (ggplot2) | `results/figures/01_pca_analysis.png` |
+| 4. Ancestry inference | `scripts/04_fastmixture.sh` | fastmixture v1.3.0 | K = 2-7, 3 seeds each, `.Q` files |
+| 4b. CV summary | `scripts/04b_cv_summary.sh` | bash | `results/admixture/cv_errors.csv` |
+| 4c. Ancestry plots | `scripts/04c_plot_admixture.R` | R | `03_admixture_barplot.png`, `04_admixture_cv.png` |
+| 5. ROH | `scripts/05_roh_analysis.R` | PLINK `--homozyg`, R | `02_roh_analysis.png`, summary CSV |
 
----
-
-## 🗂 Repository Structure
-
-```
-population-genomics-1000genomes/
-├── README.md
-├── data/               # Raw data not tracked (see download script)
-│   └── .gitkeep
-├── scripts/
-│   ├── 01_download_data.sh       # Download 1000G Phase 3 data
-│   ├── 02_qc_filtering.sh        # QC and variant filtering with PLINK
-│   ├── 03_pca_analysis.R         # PCA computation and visualisation
-│   ├── 04_admixture.sh           # ADMIXTURE ancestry inference
-│   └── 05_roh_analysis.R         # ROH analysis and visualisation
-├── results/
-│   └── figures/        # Output plots (PCA, ADMIXTURE bar chart, ROH)
-└── docs/
-    └── methods.md      # Detailed methods description
-```
+Full parameters and rationale are in [`docs/methods.md`](docs/methods.md).
 
 ---
 
-## 🔬 Methods Overview
+## Results
 
-### 1. Data
-- **Source**: 1000 Genomes Project Phase 3 (2,504 individuals, 26 populations, 5 superpopulations: AFR, AMR, EAS, EUR, SAS)
-- **Format**: VCF → converted to PLINK binary format (BED/BIM/FAM)
+### 1. Principal component analysis
 
-### 2. Quality Control (Script 02)
-| Filter | Threshold |
-|---|---|
-| Minor allele frequency (MAF) | > 0.05 |
-| Genotype missingness per SNP | < 0.05 |
-| Genotype missingness per individual | < 0.10 |
-| Hardy-Weinberg equilibrium | p > 1×10⁻⁶ |
-| LD pruning (window/step/r²) | 50 / 10 / 0.2 |
+![PCA](results/figures/01_pca_analysis.png)
 
-### 3. PCA (Script 03)
-- Computed using PLINK `--pca` on LD-pruned SNP set
-- Visualised in R using `ggplot2` — coloured by superpopulation and population
+PC1 separates African (AFR) from non-African populations, and PC2 separates East Asian (EAS) from European (EUR), with South Asian (SAS) individuals in between. American (AMR) individuals are spread along the lines connecting the other groups, as expected for admixed populations. PC3 and PC4 separate SAS from the rest.
 
-### 4. ADMIXTURE (Script 04)
-- Run at K = 2 to 7 with cross-validation to identify optimal K
-- Results plotted as stacked bar charts per individual, ordered by population
+Percentages on the axes are relative to the top 10 PCs that PLINK reports, not to total genetic variance, so they overstate the true variance explained.
 
-### 5. ROH Analysis (Script 05)
-- Called using PLINK `--homozyg` with minimum ROH length 500 kb
-- Distributions of total ROH length (FROH) plotted by superpopulation
-- Connects to IBD and kinship inference methods used in ancient DNA research
+### 2. Ancestry inference (fastmixture)
 
----
+![Ancestry proportions](results/figures/03_admixture_barplot.png)
 
-## ⚙️ Requirements
+![Cross-validation error](results/figures/04_admixture_cv.png)
 
-### Software
-- [PLINK 1.9](https://www.cog-genomics.org/plink/)
-- [ADMIXTURE 1.3](https://dalexander.github.io/admixture/)
-- R ≥ 4.0 with packages: `ggplot2`, `dplyr`, `tidyr`, `RColorBrewer`, `cowplot`
+Cross-validation error falls steeply up to K = 5 (0.490 at K = 2, 0.4696 at K = 3, 0.4639 at K = 4, 0.4589 at K = 5) and then flattens (0.4582 at K = 6, 0.4576 at K = 7). There is no clear minimum, so K = 5 is best described as an elbow, which matches the five continental groups. At K = 5, AFR, EAS, EUR and SAS each map largely onto one component, while AMR individuals carry mixtures of several. Splits at K = 6 and 7 are not clearly interpretable with this amount of data.
 
-### Install R packages
-```r
-install.packages(c("ggplot2", "dplyr", "tidyr", "RColorBrewer", "cowplot"))
-```
+Three seeds per K gave nearly identical CV errors (differences below 0.0001). Component colours are arbitrary and change between values of K. fastmixture warned of "few SNPs per mini-batch", which is a consequence of using one chromosome.
+
+### 3. Runs of homozygosity
+
+![ROH](results/figures/02_roh_analysis.png)
+
+PLINK detected 397 ROH of at least 500 kb in the 2,504 individuals. Most individuals carry none, so results are shown as the proportion of carriers and as segment counts rather than as smoothed distributions.
+
+| Superpopulation | Individuals | % with at least one ROH | Mean segments per individual | Mean F<sub>ROH</sub> |
+|---|---|---|---|---|
+| AFR | 661 | 7.9 | 0.1 | 0.0016 |
+| AMR | 347 | 21.9 | 0.3 | 0.0050 |
+| EAS | 504 | 14.7 | 0.2 | 0.0033 |
+| EUR | 503 | 17.3 | 0.2 | 0.0036 |
+| SAS | 489 | 10.8 | 0.1 | 0.0027 |
+
+AFR is lowest and the other groups are higher, which is in the direction usually reported for global comparisons. With 397 segments from one chromosome and no statistical testing, this is a demonstration of the method and not a finding. F<sub>ROH</sub> is calculated relative to the SNP-covered span of chromosome 22.
 
 ---
 
-## 🚀 How to Reproduce
+## Reproducing the analysis
+
+### Requirements
+- Linux, macOS, or Windows with WSL2 (the pipeline was run on Ubuntu under WSL2)
+- PLINK 1.9
+- fastmixture v1.3.0 (`pip install fastmixture`)
+- R 4.x with `ggplot2`, `dplyr`, `tidyr`, `RColorBrewer`, `cowplot`, `scales`
+
+A conda environment for the command-line tools is provided:
 
 ```bash
-# Step 1 — Download data
-bash scripts/01_download_data.sh
+conda env create -f environment.yml
+conda activate popgen
+```
 
-# Step 2 — QC and filtering
+R packages are installed separately:
+
+```r
+install.packages(c("ggplot2", "dplyr", "tidyr", "RColorBrewer", "cowplot", "scales"))
+```
+
+### Run
+
+```bash
+bash scripts/01_download_data.sh          # about 200 MB download
 bash scripts/02_qc_filtering.sh
-
-# Step 3 — PCA
 Rscript scripts/03_pca_analysis.R
-
-# Step 4 — ADMIXTURE
-bash scripts/04_admixture.sh
-
-# Step 5 — ROH analysis
+bash scripts/04_fastmixture.sh            # about 30-60 min for 18 runs
+bash scripts/04b_cv_summary.sh
+Rscript scripts/04c_plot_admixture.R
 Rscript scripts/05_roh_analysis.R
 ```
 
----
-
-## 📊 Results
-
-> Figures will be added upon pipeline completion.
-
-| Analysis | Output |
-|---|---|
-| PCA | PC1 vs PC2 coloured by superpopulation |
-| ADMIXTURE | Stacked bar chart at optimal K |
-| ROH | FROH distribution by superpopulation |
+Run all commands from the repository root. Raw data are not tracked in Git; the download script retrieves them.
 
 ---
 
-## 🔗 Connection to Ancient DNA Research
+## Repository structure
 
-The ROH and IBD methods implemented here are foundational to **ancient DNA pedigree reconstruction** — the same statistical framework underlies tools like `hapROH`, `ancIBD`, and `KIN` used in archaeogenomics to infer kinship and social structure in prehistoric populations.
+```
+.
+├── README.md
+├── LICENSE
+├── environment.yml
+├── data/                      # downloaded data (not tracked)
+├── scripts/                   # pipeline scripts (see table above)
+├── results/
+│   ├── figures/               # PCA, ancestry, CV and ROH figures
+│   ├── admixture/             # Q matrices and CV error table
+│   └── roh_summary_by_superpopulation.csv
+└── docs/
+    └── methods.md             # detailed methods, parameters, references
+```
 
 ---
 
-## 👤 Author
+## Notes and limitations
 
-**Niharika Joshi**  
-MSc Biological Sciences, Seoul National University  
-[LinkedIn](https://linkedin.com/in/niharika-joshi-003a48194) · [Email](mailto:joshiniharika243@gmail.com)
+- **One chromosome only.** Chromosome 22 holds roughly 1.5% of the genome. Structure is clear at the continental scale but noisier than in genome-wide studies.
+- **ADMIXTURE was tried first.** ADMIXTURE 1.3.0 crashed with a segmentation fault on my system (Ubuntu on WSL2), including in a conda build and with single-threaded settings. I used fastmixture instead, which estimates ancestry with a similar model.
+- **No Hardy-Weinberg filter.** HWE filtering was left out on purpose: pooling several populations violates Hardy-Weinberg expectations and an HWE filter removed many ancestry-informative SNPs in an early test run.
+- **ROH detection is not hapROH.** ROH here are called by PLINK from hard genotype calls in high-coverage modern genomes. hapROH (Ringbauer et al. 2021) uses a different, haplotype-based model designed for low-coverage ancient DNA. The biological concept of ROH is shared.
 
 ---
 
-## 📜 License
-MIT License — free to use and adapt with attribution.
+## Relation to my research
+
+My MSc work at Seoul National University is on pedigree reconstruction from ancient human DNA. That work is unpublished and is not part of this repository. This project is a separate, public-data demonstration of population-genomic workflows and does not implement the ancient-DNA tools used there.
+
+---
+
+## Citation of tools and data
+
+- 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. *Nature* 526, 68-74.
+- Chang CC et al. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. *GigaScience* 4, 7.
+- Santander CG, Refoyo Martinez A, Meisner J (2024). Faster model-based estimation of ancestry proportions. *Peer Community Journal* 4, e115. https://doi.org/10.24072/pcjournal.503
+
+## Author
+
+**Niharika Joshi**, MSc Biological Sciences, Seoul National University
+[LinkedIn](https://linkedin.com/in/niharika-joshi-003a48194) · joshiniharika243@gmail.com
+
+## License
+
+MIT. See [LICENSE](LICENSE).

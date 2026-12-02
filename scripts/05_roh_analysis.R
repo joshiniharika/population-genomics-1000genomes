@@ -6,10 +6,10 @@
 #              regions inherited identically from both parents, reflecting
 #              recent shared ancestry and inbreeding.
 #
-#              This analysis is directly connected to methods used in
-#              ancient DNA research (hapROH, kinship inference) â where
-#              ROH patterns are used to infer relatedness and pedigree
-#              structure in prehistoric populations.
+#              ROH here are called with PLINK from hard genotype calls in 
+#              high-coverage modern genomes. hapROH uses a different, 
+#              haplotype-based model designed for low-coverage ancient DNA; 
+#              the biological concept of ROH is shared.
 # Requirements: ggplot2, dplyr, tidyr, RColorBrewer, cowplot
 # =============================================================================
 

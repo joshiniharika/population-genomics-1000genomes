@@ -18,7 +18,7 @@ CHR=22
 MAF=0.05          # Minor allele frequency threshold
 GENO=0.05         # Maximum per-SNP missingness
 MIND=0.10         # Maximum per-individual missingness
-HWE=0.000001      # Hardy-Weinberg equilibrium p-value threshold
+#HWE=0.000001      # Hardy-Weinberg equilibrium p-value threshold
 LD_WIN=50         # LD pruning window size (SNPs)
 LD_STEP=10        # LD pruning step size
 LD_R2=0.2         # LD pruning r² threshold
@@ -31,7 +31,7 @@ echo "============================================"
 
 # --- Step 1: Basic QC filters ---
 echo "[1/3] Applying QC filters..."
-echo "      MAF > $MAF | GENO < $GENO | MIND < $MIND | HWE p > $HWE"
+echo "      MAF > $MAF | GENO < $GENO | MIND < $MIND "
 
 plink \
     --bfile "$PLINK_DIR/chr${CHR}_raw" \
